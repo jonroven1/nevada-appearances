@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/* Inside the Capacitor iOS shell (<html class="native-app">, see lib/native-app.ts). */
+@custom-variant native (&:where(.native-app, .native-app *));
+
+:root {
+  --app-tab-bar-height: 3.75rem;
+  --background: #f8fafc;
+  --foreground: #0f2744;
+  --navy-50: #f0f4f8;
+  --navy-100: #d9e2ec;
+  --navy-200: #bcccdc;
+  --navy-400: #627d98;
+  --navy-500: #486581;
+  --navy-600: #334e68;
+  --navy-700: #243b53;
+  --navy-800: #102a43;
+  --navy-900: #0a1929;
+  --gold-400: #d4a72c;
+  --gold-500: #c9a227;
+  --gold-600: #a8841f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy-50: var(--navy-50);
+  --color-navy-100: var(--navy-100);
+  --color-navy-200: var(--navy-200);
+  --color-navy-400: var(--navy-400);
+  --color-navy-500: var(--navy-500);
+  --color-navy-600: var(--navy-600);
+  --color-navy-700: var(--navy-700);
+  --color-navy-800: var(--navy-800);
+  --color-navy-900: var(--navy-900);
+  --color-gold-400: var(--gold-400);
+  --color-gold-500: var(--gold-500);
+  --color-gold-600: var(--gold-600);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/*
+ * Safety net: never let the page pan sideways. `clip` (not `hidden`) so body
+ * never becomes a scroll container and position: sticky keeps working. Only
+ * html gets the `hidden` fallback (for browsers without `clip`): on the root
+ * it applies to the viewport instead of creating a scroll container.
+ */
+html {
+  overflow-x: hidden;
+}
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/*
+ * iOS zooms the page in when a text field under 16px gets focus, and keeps that
+ * zoom after navigating, so the whole page (fixed tab bar included) pans
+ * sideways. Phone-width and touch screens get 16px fields.
+ */
+@media (max-width: 639px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+html.native-app
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  font-size: 16px;
+}
+
+/*
+ * Phone widths: body is a flex column, so `mx-auto max-w-*` page wrappers
+ * shrink-wrap their content and a single long word (email, URL) used to widen
+ * the page past the screen. Pin them to the viewport and let long strings wrap.
+ */
+@media (max-width: 639px) {
+  :where(body > *) {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  body {
+    overflow-wrap: anywhere;
+  }
+
+  /* A single-column grid track grows to its widest child's min-content. */
+  :where(.grid > *) {
+    min-width: 0;
+  }
+}
+
+html.native-app :where(.grid > *) {
+  min-width: 0;
+}
+
+html.native-app,
+html.native-app body {
+  /* Only -x: overscroll-behavior-y: none would stop the top bounce that
+     triggers the iOS app's native pull-to-refresh (SceneDelegate.swift). */
+  overscroll-behavior-x: none;
+}
+
+html.native-app body {
+  overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+  /* Keep the last content (footer) clear of the fixed bottom tab bar. */
+  padding-bottom: calc(var(--app-tab-bar-height) + env(safe-area-inset-bottom));
+}
+
+/*
+ * The app header is a slim 44px bar; the website's roomy top padding on page
+ * wrappers (py-10…py-20) would leave a tall empty band under it. Unlayered, so
+ * it beats the Tailwind utility. Pages whose <main> has no padding keep theirs.
+ */
+html.native-app .site-header + main:is(.py-10, .py-12, .py-16, .py-20) {
+  padding-top: 1rem;
+}
+
+html.native-app :where(body > *) {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* `anywhere` would let auto-layout tables squeeze columns mid-word; tables
+   scroll inside their own overflow-x container instead. */
+@media (max-width: 639px) {
+  :where(table) {
+    overflow-wrap: break-word;
+  }
+}
+
+html.native-app :where(table) {
+  overflow-wrap: break-word;
+}

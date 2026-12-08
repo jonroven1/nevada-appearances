@@ -1,0 +1,19 @@
+App/build
+App/Pods
+App/output
+App/App/public
+DerivedData
+xcuserdata
+
+# Cordova plugins for Capacitor
+capacitor-cordova-ios-plugins
+
+# Generated Config files
+App/App/capacitor.config.json
+App/App/config.xml
+
+# Firebase iOS config is written by CI from the GOOGLE_SERVICE_INFO_PLIST secret
+App/App/GoogleService-Info.plist
+
+# Recreated by `npx cap sync ios` with absolute paths to node_modules
+App/CapApp-SPM/symlinks

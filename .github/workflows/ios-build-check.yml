@@ -1,0 +1,92 @@
+name: iOS build check
+
+# Compiles the iOS shell for the simulator on pull requests that touch native
+# files, so Swift errors surface before merge (merging to main runs
+# ios-testflight.yml, which archives and uploads). No signing, no upload.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "capacitor.config.ts"
+      - "mobile/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/verify-ios-native-auth.mjs"
+      - "scripts/ios-native-auth-checks.mjs"
+      - ".github/workflows/ios-build-check.yml"
+
+concurrency:
+  group: ios-build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Nevada copy: never run with another repo's secrets (e.g. while this code
+    # sits on a branch of california-appearances).
+    if: github.repository == 'jonroven1/nevada-appearances'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Select latest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install JS deps
+        run: npm ci --no-audit --no-fund
+
+      # Secrets are not passed to pull requests from forks; fall back to a
+      # placeholder so the project's resource reference still resolves.
+      - name: Write GoogleService-Info.plist
+        id: plist
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/App/App/GoogleService-Info.plist
+            echo "real=true" >> "$GITHUB_OUTPUT"
+          else
+            cat > ios/App/App/GoogleService-Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>BUNDLE_ID</key><string>com.nevadaappearances.app</string>
+          </dict>
+          </plist>
+          EOF
+            echo "real=false" >> "$GITHUB_OUTPUT"
+          fi
+          plutil -lint ios/App/App/GoogleService-Info.plist
+
+      - name: Capacitor sync
+        run: npx cap sync ios
+
+      - name: Verify native auth plugin and Google Sign-In config
+        if: steps.plist.outputs.real == 'true'
+        run: node scripts/verify-ios-native-auth.mjs
+
+      - name: Build for simulator
+        run: |
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Clean up plist
+        if: always()
+        run: rm -f ios/App/App/GoogleService-Info.plist

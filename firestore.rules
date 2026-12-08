@@ -1,0 +1,589 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - email: string (required)
+    //   - role: string (required, 'firm' | 'attorney', immutable after create)
+    //   - firstName: string (required)
+    //   - lastName: string (required)
+    //   - displayName: string (optional, legacy)
+    //   - phone: string (optional; 10 digits when set)
+    //   - address: string (optional)
+    //   - city: string (optional)
+    //   - state: string (optional)
+    //   - zip: string (optional)
+    //   - firmName: string (optional, firms only)
+    //   - barNumber: string (optional)
+    //   - website: string (optional)
+    //   - stripeCustomerId: string (optional, server-managed)
+    //   - stripeConnectAccountId: string (optional, server-managed)
+    //   - stripeConnectPayoutsEnabled: bool (optional, server-managed)
+    //   - stripeConnectTaxReportingReady: bool (optional, server-managed)
+    //   - hasPaymentMethod: bool (required)
+    //   - onboardingComplete: bool (required)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: attorneys_public
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - firstName: string (required)
+    //   - lastName: string (required)
+    //   - displayName: string (optional, legacy)
+    //   - barNumber: string (required)
+    //   - website: string (optional)
+    //   - counties: list (required, in-person notification counties; 1–58 items)
+    //   - remoteCounties: list (required, remote notification counties; 0–58 items)
+    //   - practiceAreas: list (required)
+    //   - courts: list (required)
+    //   - appearanceFee: number (required)
+    //   - bio: string (optional)
+    //   - rating: number (required)
+    //   - ratingCount: number (required)
+    //   - completedAppearances: number (required)
+    //   - verified: bool (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: firms_public
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - firmName: string (required)
+    //   - firstName: string (required)
+    //   - lastName: string (required)
+    //   - displayName: string (optional, legacy)
+    //   - website: string (optional)
+    //   - city: string (optional)
+    //   - rating: number (required, server-managed after create)
+    //   - ratingCount: number (required, server-managed after create)
+    //   - completedAppearances: number (required, server-managed after create)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: appearance_requests
+    // Document ID: auto
+    // Fields:
+    //   - firmId: string (required, immutable)
+    //   - firmName: string (required)
+    //   - status: string (required)
+    //   - county: string (required)
+    //   - court: string (required)
+    //   - address: string (optional)
+    //   - department: string (optional)
+    //   - hearingDate: timestamp (required)
+    //   - hearingType: string (required)
+    //   - appearanceType: string (required)
+    //   - caseNumber: string (required on create)
+    //   - caseName: string (required on create)
+    //   - notes: string (optional)
+    //   - budgetCents: number (required, immutable)
+    //   - platformFeeCents: number (required, immutable)
+    //   - cardProcessingFeeCents: number (required, immutable; pass-through)
+    //   - totalCents: number (required, immutable)
+    //   - attorneyId: string (optional)
+    //   - attorneyName: string (optional)
+    //   - acceptedAt: timestamp (optional)
+    //   - expiresAt: timestamp (required)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //   - stripePaymentIntentId: string (optional, server-managed)
+    //
+    // Collection: reviews
+    // Document ID: {requestId}_{reviewerId}
+    // Fields:
+    //   - requestId: string (required)
+    //   - reviewerId: string (required)
+    //   - reviewerName: string (required)
+    //   - reviewerRole: string (required, 'firm' | 'attorney')
+    //   - revieweeId: string (required)
+    //   - revieweeRole: string (required, 'firm' | 'attorney')
+    //   - revieweeName: string (required)
+    //   - rating: number (required, 1–5 integer)
+    //   - comment: string (optional, max 1000)
+    //   - createdAt: timestamp (required)
+    // Written only by Admin SDK (API routes). Clients may read.
+    //
+    // Collection: contact_messages
+    // Document ID: auto
+    // Fields:
+    //   - name: string (required)
+    //   - email: string (required)
+    //   - topic: string (required)
+    //   - message: string (required)
+    //   - remoteIp: string | null (optional)
+    //   - userAgent: string | null (optional)
+    //   - emailSent: bool (required)
+    //   - emailError: string (optional)
+    //   - createdAt: timestamp (required)
+    // Written only by Admin SDK (/api/contact). No client access.
+    //
+    // Collection: feedback_surveys
+    // Document ID: auto
+    // Fields:
+    //   - role: string (required)
+    //   - overallRating: number (required, 1–5)
+    //   - easeOfUseRating: number (required, 1–5)
+    //   - recommend: string (required)
+    //   - whatWentWell / whatToImprove / name / email (optional)
+    //   - allowFollowUp: bool (required)
+    //   - remoteIp / userAgent (optional)
+    //   - emailSent: bool (required)
+    //   - emailError: string (optional)
+    //   - createdAt: timestamp (required)
+    // Written only by Admin SDK (/api/feedback). No client access.
+    //
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() >= minLen
+        && request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string
+          && request.resource.data[field].size() >= minLen
+          && request.resource.data[field].size() <= maxLen);
+    }
+
+    // Stored as exactly 10 digits (US national), or omitted/empty.
+    function isValidOptionalUsPhone(field) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string
+          && (request.resource.data[field].size() == 0
+            || (request.resource.data[field].size() == 10
+              && request.resource.data[field].matches('^[0-9]{10}$'))));
+    }
+
+    function isValidUserRole(role) {
+      return role in ['firm', 'attorney'];
+    }
+
+    function isValidRequestStatus(status) {
+      return status in ['open', 'processing', 'matched', 'completed', 'expired', 'cancelled'];
+    }
+
+    function isValidAppearanceType(type) {
+      return type in ['hearing', 'deposition'];
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'email', 'role', 'firstName', 'lastName', 'displayName', 'phone', 'address', 'city',
+          'state', 'zip', 'firmName', 'barNumber', 'website', 'stripeCustomerId', 'hasPaymentMethod',
+          'onboardingComplete', 'emailAlertsEnabled', 'smsAlertsEnabled', 'smsConsentAt',
+          'smsConsentSource', 'smsConsentText', 'smsOptOutAt', 'smsOptInConfirmSentAt',
+          'isAdmin', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() > 0
+        && data.email.size() < 200
+        && data.role is string
+        && isValidUserRole(data.role)
+        && data.firstName is string
+        && validStringLength('firstName', 1, 50)
+        && data.lastName is string
+        && validStringLength('lastName', 1, 50)
+        && isValidOptionalString('displayName', 1, 100)
+        && isValidOptionalUsPhone('phone')
+        && isValidOptionalString('address', 1, 200)
+        && isValidOptionalString('city', 1, 100)
+        && isValidOptionalString('state', 2, 2)
+        && isValidOptionalString('zip', 5, 10)
+        && isValidOptionalString('firmName', 0, 150)
+        && isValidOptionalString('barNumber', 1, 20)
+        && isValidOptionalString('website', 0, 200)
+        && (!('stripeCustomerId' in data) || data.stripeCustomerId is string)
+        && (!('emailAlertsEnabled' in data) || data.emailAlertsEnabled is bool)
+        && (!('smsAlertsEnabled' in data) || data.smsAlertsEnabled is bool)
+        && (!('smsConsentAt' in data) || data.smsConsentAt is timestamp)
+        && (!('smsConsentSource' in data) || data.smsConsentSource is string)
+        && (!('smsConsentText' in data) || data.smsConsentText is string)
+        && (!('smsOptOutAt' in data) || data.smsOptOutAt is timestamp)
+        && (!('smsOptInConfirmSentAt' in data) || data.smsOptInConfirmSentAt is timestamp)
+        && (!('isAdmin' in data) || data.isAdmin == false)
+        && data.hasPaymentMethod is bool
+        && data.onboardingComplete is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasValidUserNames(data) {
+      return (data.firstName is string
+          && validStringLength('firstName', 1, 50)
+          && data.lastName is string
+          && validStringLength('lastName', 1, 50))
+        || ('displayName' in data
+          && data.displayName is string
+          && validStringLength('displayName', 1, 100));
+    }
+
+    function isValidUserUpdate(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'email', 'role', 'firstName', 'lastName', 'displayName', 'phone', 'address', 'city',
+          'state', 'zip', 'firmName', 'barNumber', 'website', 'stripeCustomerId',
+          'stripeConnectAccountId', 'stripeConnectPayoutsEnabled',
+          'stripeConnectTaxReportingReady', 'hasPaymentMethod',
+          'onboardingComplete', 'emailAlertsEnabled', 'smsAlertsEnabled', 'smsConsentAt',
+          'smsConsentSource', 'smsConsentText', 'smsOptOutAt', 'smsOptInConfirmSentAt',
+          'isAdmin', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == resource.data.uid
+        && data.email == resource.data.email
+        && data.role == resource.data.role
+        && data.createdAt == resource.data.createdAt
+        && hasValidUserNames(data)
+        && isValidOptionalString('displayName', 1, 100)
+        && isValidOptionalUsPhone('phone')
+        && isValidOptionalString('address', 0, 200)
+        && isValidOptionalString('city', 0, 100)
+        && isValidOptionalString('state', 0, 2)
+        && isValidOptionalString('zip', 0, 10)
+        && isValidOptionalString('firmName', 0, 150)
+        && isValidOptionalString('barNumber', 0, 20)
+        && isValidOptionalString('website', 0, 200)
+        && data.hasPaymentMethod is bool
+        && data.onboardingComplete is bool
+        && data.updatedAt is timestamp
+        && (!('emailAlertsEnabled' in data) || data.emailAlertsEnabled is bool)
+        && (!('smsAlertsEnabled' in data) || data.smsAlertsEnabled is bool)
+        && (!('smsConsentAt' in data) || data.smsConsentAt is timestamp)
+        && (!('smsConsentSource' in data) || data.smsConsentSource is string)
+        && (!('smsConsentText' in data) || data.smsConsentText is string)
+        && (!('smsOptOutAt' in data) || data.smsOptOutAt is timestamp)
+        && (!('smsOptInConfirmSentAt' in data) || data.smsOptInConfirmSentAt is timestamp)
+        && (!('isAdmin' in data) || data.isAdmin == resource.data.isAdmin)
+        && (!('stripeCustomerId' in data) || data.stripeCustomerId == resource.data.stripeCustomerId)
+        && (!('stripeConnectAccountId' in data)
+          || (('stripeConnectAccountId' in resource.data)
+            && data.stripeConnectAccountId == resource.data.stripeConnectAccountId))
+        && (!('stripeConnectPayoutsEnabled' in data)
+          || (('stripeConnectPayoutsEnabled' in resource.data)
+            && data.stripeConnectPayoutsEnabled == resource.data.stripeConnectPayoutsEnabled))
+        && (!('stripeConnectTaxReportingReady' in data)
+          || (('stripeConnectTaxReportingReady' in resource.data)
+            && data.stripeConnectTaxReportingReady == resource.data.stripeConnectTaxReportingReady));
+    }
+
+    function isValidAttorneyPublic(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'firstName', 'lastName', 'displayName', 'barNumber', 'website', 'counties',
+          'remoteCounties', 'practiceAreas', 'courts', 'appearanceFee', 'bio', 'rating', 'ratingCount',
+          'completedAppearances', 'verified', 'verificationStatus', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && validStringLength('firstName', 1, 50)
+        && validStringLength('lastName', 1, 50)
+        && isValidOptionalString('displayName', 1, 100)
+        && validStringLength('barNumber', 1, 20)
+        && isValidOptionalString('website', 0, 200)
+        && data.counties is list
+        && data.counties.size() > 0
+        && data.counties.size() <= 58
+        // remoteCounties is required for new profiles; allow missing for
+        // attorneys onboarded before the dual-county field existed.
+        && (!('remoteCounties' in data)
+          || (data.remoteCounties is list && data.remoteCounties.size() <= 58))
+        && data.practiceAreas is list
+        && data.practiceAreas.size() > 0
+        && data.practiceAreas.size() <= 10
+        && data.courts is list
+        && data.courts.size() <= 20
+        && data.appearanceFee is number
+        && data.appearanceFee >= 5000
+        && data.appearanceFee <= 500000
+        && isValidOptionalString('bio', 0, 1000)
+        && data.rating is number
+        && data.rating >= 0
+        && data.rating <= 5
+        && data.ratingCount is number
+        && data.ratingCount >= 0
+        && data.completedAppearances is number
+        && data.completedAppearances >= 0
+        && data.verified is bool
+        && data.verified == false
+        && data.verificationStatus == 'pending'
+        && data.updatedAt is timestamp;
+    }
+
+    function attorneyVerificationFieldsUnchanged(data) {
+      // Only Admin SDK may write verification / State Bar record retention fields.
+      // verificationStatus may be absent on legacy docs — treat missing as unchanged.
+      return data.verified == resource.data.verified
+        && (!('verificationStatus' in resource.data)
+          || data.verificationStatus == resource.data.verificationStatus)
+        && (!('barRecordUrl' in data)
+          || (('barRecordUrl' in resource.data)
+            && data.barRecordUrl == resource.data.barRecordUrl))
+        && (!('barStatusAtCheck' in data)
+          || (('barStatusAtCheck' in resource.data)
+            && data.barStatusAtCheck == resource.data.barStatusAtCheck))
+        && (!('barRecordPdfPath' in data)
+          || (('barRecordPdfPath' in resource.data)
+            && data.barRecordPdfPath == resource.data.barRecordPdfPath))
+        && (!('verifiedBy' in data)
+          || (('verifiedBy' in resource.data)
+            && data.verifiedBy == resource.data.verifiedBy))
+        && (!('verifiedAt' in data)
+          || (('verifiedAt' in resource.data)
+            && data.verifiedAt == resource.data.verifiedAt))
+        && (!('rejectionReason' in data)
+          || (('rejectionReason' in resource.data)
+            && data.rejectionReason == resource.data.rejectionReason))
+        && (!('barStatus' in data)
+          || (('barStatus' in resource.data)
+            && data.barStatus == resource.data.barStatus))
+        && (!('barVerifiedAt' in data)
+          || (('barVerifiedAt' in resource.data)
+            && data.barVerifiedAt == resource.data.barVerifiedAt));
+    }
+
+    function isValidAttorneyPublicUpdate(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'firstName', 'lastName', 'displayName', 'barNumber', 'website', 'counties',
+          'remoteCounties', 'practiceAreas', 'courts', 'appearanceFee', 'bio', 'rating', 'ratingCount',
+          'completedAppearances', 'verified', 'verificationStatus', 'updatedAt',
+          // Allow echoing server-owned fields so client updates that re-read the
+          // full doc do not fail — values must remain unchanged (below).
+          'barRecordUrl', 'barStatusAtCheck', 'barRecordPdfPath', 'verifiedBy',
+          'verifiedAt', 'rejectionReason', 'barStatus', 'barVerifiedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == resource.data.uid
+        && validStringLength('firstName', 1, 50)
+        && validStringLength('lastName', 1, 50)
+        && isValidOptionalString('displayName', 1, 100)
+        && validStringLength('barNumber', 1, 20)
+        && isValidOptionalString('website', 0, 200)
+        && data.counties is list
+        && data.counties.size() > 0
+        && data.counties.size() <= 58
+        && (!('remoteCounties' in data)
+          || (data.remoteCounties is list && data.remoteCounties.size() <= 58))
+        && data.practiceAreas is list
+        && data.practiceAreas.size() > 0
+        && data.practiceAreas.size() <= 10
+        && data.courts is list
+        && data.courts.size() <= 20
+        && data.appearanceFee is number
+        && data.appearanceFee >= 5000
+        && data.appearanceFee <= 500000
+        && isValidOptionalString('bio', 0, 1000)
+        && data.rating == resource.data.rating
+        && data.ratingCount == resource.data.ratingCount
+        && data.completedAppearances == resource.data.completedAppearances
+        && data.updatedAt is timestamp
+        && attorneyVerificationFieldsUnchanged(data);
+    }
+
+    function isValidFirmPublic(data) {
+      return hasOnlyAllowedFields([
+          'uid', 'firmName', 'firstName', 'lastName', 'displayName', 'website', 'city',
+          'rating', 'ratingCount', 'completedAppearances', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && validStringLength('firmName', 1, 150)
+        && validStringLength('firstName', 1, 50)
+        && validStringLength('lastName', 1, 50)
+        && isValidOptionalString('displayName', 1, 100)
+        && isValidOptionalString('website', 0, 200)
+        && isValidOptionalString('city', 0, 100)
+        && data.rating is number
+        && data.rating >= 0
+        && data.rating <= 5
+        && data.ratingCount is number
+        && data.ratingCount >= 0
+        && data.completedAppearances is number
+        && data.completedAppearances >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFirmPublicUpdate(data) {
+      return isValidFirmPublic(data)
+        && data.uid == resource.data.uid
+        && data.rating == resource.data.rating
+        && data.ratingCount == resource.data.ratingCount
+        && data.completedAppearances == resource.data.completedAppearances;
+    }
+
+    function isValidPricingTier(tier) {
+      return tier in ['minimum', 'recommended', 'better_offer'];
+    }
+
+    function isValidAttachmentsList(attachments) {
+      return attachments is list && attachments.size() <= 5;
+    }
+
+    function isValidAppearanceRequestCreate(data) {
+      return hasOnlyAllowedFields([
+          'firmId', 'firmName', 'status', 'county', 'court', 'address', 'department',
+          'hearingDate', 'hearingType', 'appearanceType', 'caseType', 'caseNumber',
+          'caseName', 'depositionHours', 'isRemote', 'pricingTier', 'minimumBudgetCents',
+          'recommendedBudgetCents', 'betterOfferBudgetCents', 'attachments',
+          'autoBoostEnabled', 'boostCount', 'notes', 'budgetCents', 'platformFeeCents',
+          'cardProcessingFeeCents', 'totalCents',
+          'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.firmId is string
+        && data.firmId == request.auth.uid
+        && validStringLength('firmName', 1, 150)
+        && data.status == 'open'
+        && validStringLength('county', 1, 50)
+        && validStringLength('court', 1, 150)
+        && isValidOptionalString('address', 0, 200)
+        && isValidOptionalString('department', 0, 50)
+        && data.hearingDate is timestamp
+        && validStringLength('hearingType', 1, 80)
+        && isValidAppearanceType(data.appearanceType)
+        && validStringLength('caseType', 1, 80)
+        && validStringLength('caseNumber', 1, 50)
+        && validStringLength('caseName', 1, 200)
+        && (data.appearanceType != 'deposition'
+          || (data.depositionHours is number
+            && data.depositionHours >= 1
+            && data.depositionHours <= 8))
+        && data.isRemote is bool
+        && isValidPricingTier(data.pricingTier)
+        && data.minimumBudgetCents is number
+        && data.minimumBudgetCents >= 10000
+        && data.recommendedBudgetCents is number
+        && data.recommendedBudgetCents >= data.minimumBudgetCents
+        && data.betterOfferBudgetCents is number
+        && data.betterOfferBudgetCents >= data.recommendedBudgetCents
+        && data.budgetCents is number
+        && data.budgetCents >= 10000
+        && data.budgetCents <= 1000000
+        && isValidAttachmentsList(data.attachments)
+        && (!('autoBoostEnabled' in data) || data.autoBoostEnabled == false)
+        && data.boostCount is number
+        && data.boostCount == 0
+        && isValidOptionalString('notes', 0, 2000)
+        && data.platformFeeCents is number
+        && data.platformFeeCents >= 0
+        && data.cardProcessingFeeCents is number
+        && data.cardProcessingFeeCents >= 0
+        && data.totalCents is number
+        && data.totalCents == data.budgetCents + data.platformFeeCents + data.cardProcessingFeeCents
+        && data.expiresAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserUpdate(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /attorneys_public/{attorneyId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(attorneyId) && isValidAttorneyPublic(request.resource.data);
+      allow update: if isOwner(attorneyId) && isValidAttorneyPublicUpdate(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /firms_public/{firmId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(firmId) && isValidFirmPublic(request.resource.data);
+      allow update: if isOwner(firmId) && isValidFirmPublicUpdate(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /appearance_requests/{requestId} {
+      allow read: if isAuthenticated()
+        && (resource.data.firmId == request.auth.uid
+          || resource.data.status == 'open'
+          || resource.data.attorneyId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'firm'
+        && isValidAppearanceRequestCreate(request.resource.data);
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Verification audit — Admin SDK only.
+    match /verification_audit/{entryId} {
+      allow read, write: if false;
+    }
+
+    // Signup review flags for the admin verification queue — Admin SDK only.
+    match /attorney_signup_review/{attorneyId} {
+      allow read, write: if false;
+    }
+
+    // Attorney earnings — written only by Admin SDK / webhooks.
+    match /earnings/{earningId} {
+      allow read: if isAuthenticated()
+        && resource.data.attorneyId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Referral attribution — written only by Admin SDK (/api/referrals).
+    match /referrals/{referredUid} {
+      allow read, write: if false;
+    }
+
+    // Reviews — written only by Admin SDK (complete + review API routes).
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    // Contact form submissions — Admin SDK only (/api/contact).
+    match /contact_messages/{messageId} {
+      allow read, write: if false;
+    }
+
+    // Feedback survey submissions — Admin SDK only (/api/feedback).
+    match /feedback_surveys/{surveyId} {
+      allow read, write: if false;
+    }
+
+    // Account-notice snapshots, notice dedupe keys, and password-reset
+    // throttles — Admin SDK only (/api/account/notify, /api/auth/password-reset,
+    // Stripe routes).
+    match /account_notice_state/{uid} {
+      allow read, write: if false;
+    }
+    match /account_notice_dedupe/{key} {
+      allow read, write: if false;
+    }
+    match /password_reset_throttle/{key} {
+      allow read, write: if false;
+    }
+  }
+}
