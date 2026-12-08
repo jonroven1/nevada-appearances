@@ -55,19 +55,41 @@ The iOS GitHub Actions workflows only run when the repository is
 
 ## 2. Firebase (project id `nevada-appearances`)
 
-1. Create the Firebase / Google Cloud project with id **`nevada-appearances`**
-   (`.firebaserc` already points there). Upgrade to **Blaze**.
-2. **Firestore** `(default)` database. **Owner decision — region (permanent):**
-   California uses `us-west2` (Los Angeles). `us-west4` (Las Vegas) is the
-   in-state option. Pick before creating; it cannot be changed.
+Status as of 2026-12-08:
+
+| Item | Status |
+| --- | --- |
+| Project `nevada-appearances` (project number `894170704243`) | ✅ Created |
+| Firestore `(default)`, Native mode, Standard edition, region **`us-west4` (Las Vegas)** | ✅ Created |
+| Web app (app id `1:894170704243:web:e2ead464aa6f7df623bd06`) | ✅ Registered — config not yet copied into env/App Hosting secrets |
+| Blaze billing | ⏳ Pending (needed for Storage, App Hosting, and Cloud Scheduler) |
+| Everything else in this section | ⏳ Not started |
+
+1. ✅ Create the Firebase / Google Cloud project with id **`nevada-appearances`**
+   (`.firebaserc` already points there). ⏳ Upgrade to **Blaze** — still pending.
+2. ✅ **Firestore** `(default)` database created in **`us-west4` (Las Vegas)**
+   (California uses `us-west2`). The region is permanent. Nothing in this repo
+   hard-codes a region: there are no Cloud Functions, and `apphosting.yaml` /
+   `firebase.json` don't set one. Region choices that still come up later
+   (flagged, not changed here):
+   - **App Hosting backend** region is picked when the backend is created
+     (§2.7). Choose the supported region closest to `us-west4`; if `us-west4`
+     isn't offered, expect a little extra server→Firestore latency.
+   - **Default Cloud Storage bucket** location is picked at Storage "Get
+     Started" (§2.4). `us-west4` keeps uploads next to Firestore; it is also
+     permanent.
+   - **Cloud Scheduler** jobs (§2.8) can run in any region; `us-west4` is fine.
 3. **Authentication**: enable Email/Password, Google, and Apple (for the iOS
    app). Add `nevadaappearances.com` to authorized domains. The Google
    consent-screen brand is "Nevada Appearances" (`firebase.json`; support email
    is currently `jonroven@gmail.com` — change it once the M365 mailbox exists
    if you prefer).
-4. **Storage**: click Get Started (Blaze required).
-5. Register a **Web app** and copy its config into the `NEXT_PUBLIC_FIREBASE_*`
-   values. Create a service account key for the Admin SDK →
+4. **Storage**: click Get Started (Blaze required; pick the bucket location,
+   see step 2).
+5. ✅ **Web app** registered (`1:894170704243:web:e2ead464aa6f7df623bd06` →
+   `NEXT_PUBLIC_FIREBASE_APP_ID`; `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` is
+   the project number `894170704243`). ⏳ Copy the rest of its config into the
+   `NEXT_PUBLIC_FIREBASE_*` values. Create a service account key for the Admin SDK →
    `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
 6. Deploy rules and indexes:
 
@@ -280,7 +302,9 @@ secrets/values in `apphosting.yaml`.
 
 **Product / ops**
 
-- Firestore region (§2), Apple team (§8), approval SLA (§6), county pricing
+- ~~Firestore region~~ — decided: `us-west4` (Las Vegas), database created.
+- Blaze billing on `nevada-appearances` (§2) — pending.
+- Apple team (§8), approval SLA (§6), county pricing
   multipliers (§7), workers' comp county→office mapping (§7).
 - Whether to keep `jonroven@gmail.com` as the hard-coded fallback platform
   admin (`src/lib/admin.ts`, `src/lib/admin-client.ts`, `storage.rules`).
