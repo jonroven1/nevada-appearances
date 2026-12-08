@@ -264,9 +264,9 @@ secrets/values in `apphosting.yaml`.
 **Legal / entity**
 
 - Operating entity named in Terms and Privacy: `OPERATOR_NAME` in
-  `src/lib/constants.ts` currently reads "the owner of nevadaappearances.com".
-  Replace with the Nevada entity (and register with the Nevada Secretary of
-  State / obtain a state business license if required).
+  `src/lib/constants.ts` is "Nevada Appearances" (chosen by the owner).
+  Register that name with the Nevada Secretary of State / obtain a state
+  business license if required.
 - Terms now choose **Nevada law**, AAA arbitration seated in **Clark County,
   Nevada**, and Clark County courts for non-arbitrable claims. Confirm.
 - Privacy Policy follows NRS 603A.340 (online privacy notice) and 603A.345

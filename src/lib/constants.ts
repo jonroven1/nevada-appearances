@@ -3,8 +3,8 @@ export const APP_TAGLINE = "Nevada's appearance attorney marketplace";
 export const APP_GUARANTEE = "Only pay if you get matched.";
 /** Public contact address (custom-domain mailbox — see SETUP.md before launch). */
 export const CONTACT_EMAIL = "info@nevadaappearances.com";
-/** Legal operator named in Terms and Privacy. Owner must confirm the Nevada entity before launch (SETUP.md). */
-export const OPERATOR_NAME = "the owner of nevadaappearances.com";
+/** Legal operator named in Terms and Privacy. */
+export const OPERATOR_NAME = "Nevada Appearances";
 /** Ops inbox for create / signup / payment / alert notices. */
 export const OPS_NOTIFY_EMAIL = CONTACT_EMAIL;
 /**

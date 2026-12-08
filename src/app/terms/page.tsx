@@ -22,8 +22,9 @@ export default function TermsPage() {
 
         <div className="prose-legal mt-8 space-y-6 text-sm leading-relaxed text-navy-800">
           <p>
-            These Terms of Service (&quot;Terms&quot;) govern your use of{" "}
-            {APP_NAME} (the &quot;Platform&quot;), operated by {OPERATOR_NAME}{" "}
+            These Terms of Service (&quot;Terms&quot;) govern your use of the
+            website at nevadaappearances.com, our iOS app, and related services
+            (the &quot;Platform&quot;), operated by {OPERATOR_NAME}{" "}
             (&quot;we,&quot; &quot;us,&quot; or &quot;Company&quot;). By creating
             an account or using the Platform, you agree to these Terms.
           </p>

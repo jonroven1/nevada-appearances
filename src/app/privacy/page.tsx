@@ -40,8 +40,8 @@ export default function PrivacyPage() {
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-navy-800">
           <p>
-            This Privacy Policy describes how {APP_NAME}, operated by{" "}
-            {OPERATOR_NAME} (“we,” “us”), collects, uses, and shares information when you use
+            This Privacy Policy describes how {OPERATOR_NAME} (“we,” “us”)
+            collects, uses, and shares information when you use
             our website at nevadaappearances.com, our iOS app, and related
             services (together, the “Platform”). {APP_NAME} is a
             marketplace where law firms post court appearances and depositions
