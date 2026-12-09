@@ -1,5 +1,11 @@
 # Run the development server with secrets from Firebase App Hosting.
 # See https://firebase.google.com/docs/app-hosting/configure#dev-mode
+#
+# Every commented-out entry below references a secret that does not exist yet.
+# Referencing a missing secret fails the App Hosting build, so before
+# uncommenting an entry, create and grant its secret:
+#   firebase apphosting:secrets:set NAME --project nevada-appearances
+#   firebase apphosting:secrets:grantaccess NAME --backend nevada-appearances
 env:
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     secret: NEXT_PUBLIC_FIREBASE_API_KEY
@@ -13,68 +19,69 @@ env:
     secret: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
     secret: NEXT_PUBLIC_FIREBASE_APP_ID
+  # In production the Admin SDK authenticates as the App Hosting service account
+  # (Application Default Credentials), so no FIREBASE_CLIENT_EMAIL /
+  # FIREBASE_PRIVATE_KEY secrets are referenced here.
   - variable: FIREBASE_PROJECT_ID
     secret: FIREBASE_PROJECT_ID
-  - variable: FIREBASE_CLIENT_EMAIL
-    secret: FIREBASE_CLIENT_EMAIL
-  - variable: FIREBASE_PRIVATE_KEY
-    secret: FIREBASE_PRIVATE_KEY
-  - variable: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-    secret: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  - variable: STRIPE_SECRET_KEY
-    secret: STRIPE_SECRET_KEY
-  - variable: STRIPE_WEBHOOK_SECRET
-    secret: STRIPE_WEBHOOK_SECRET
-  - variable: STRIPE_CONNECT_WEBHOOK_SECRET
-    secret: STRIPE_CONNECT_WEBHOOK_SECRET
+  # Stripe — create and grant each secret (commands at the top) before uncommenting.
+  # - variable: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  #   secret: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  # - variable: STRIPE_SECRET_KEY
+  #   secret: STRIPE_SECRET_KEY
+  # - variable: STRIPE_WEBHOOK_SECRET
+  #   secret: STRIPE_WEBHOOK_SECRET
+  # - variable: STRIPE_CONNECT_WEBHOOK_SECRET
+  #   secret: STRIPE_CONNECT_WEBHOOK_SECRET
   - variable: NEXT_PUBLIC_APP_URL
     secret: NEXT_PUBLIC_APP_URL
   - variable: CRON_SECRET
     secret: CRON_SECRET
     availability:
       - RUNTIME
-  - variable: RESEND_API_KEY
-    secret: RESEND_API_KEY
-    availability:
-      - RUNTIME
+  # Resend — create and grant the secret (commands at the top) before uncommenting.
+  # - variable: RESEND_API_KEY
+  #   secret: RESEND_API_KEY
+  #   availability:
+  #     - RUNTIME
   - variable: EMAIL_FROM
     value: "Nevada Appearances <alerts@nevadaappearances.com>"
     availability:
       - RUNTIME
-  # Twilio SMS (optional — job / approval alerts). Add
-  # TWILIO_MESSAGING_SERVICE_SID or TWILIO_FROM_NUMBER when ready to send.
-  - variable: TWILIO_ACCOUNT_SID
-    secret: TWILIO_ACCOUNT_SID
-    availability:
-      - RUNTIME
-  - variable: TWILIO_AUTH_TOKEN
-    secret: TWILIO_AUTH_TOKEN
-    availability:
-      - RUNTIME
+  # Twilio SMS (optional — job / approval alerts). Create and grant each secret
+  # (commands at the top) before uncommenting. Add TWILIO_MESSAGING_SERVICE_SID
+  # or TWILIO_FROM_NUMBER when ready to send.
+  # - variable: TWILIO_ACCOUNT_SID
+  #   secret: TWILIO_ACCOUNT_SID
+  #   availability:
+  #     - RUNTIME
+  # - variable: TWILIO_AUTH_TOKEN
+  #   secret: TWILIO_AUTH_TOKEN
+  #   availability:
+  #     - RUNTIME
   # Owner SMS alerts when an attorney signs up and needs State Bar review (uses
-  # Twilio above). Create the secret first, then uncomment — referencing a
-  # missing secret fails the App Hosting build:
-  #   firebase apphosting:secrets:set ADMIN_ALERT_PHONE
-  #   firebase apphosting:secrets:grantaccess ADMIN_ALERT_PHONE --backend nevada-appearances
+  # Twilio above). Create and grant the secret (commands at the top) before
+  # uncommenting.
   # - variable: ADMIN_ALERT_PHONE
   #   secret: ADMIN_ALERT_PHONE
   #   availability:
   #     - RUNTIME
-  # Google reCAPTCHA v2 (contact form)
-  - variable: NEXT_PUBLIC_RECAPTCHA_SITE_KEY
-    secret: NEXT_PUBLIC_RECAPTCHA_SITE_KEY
-  - variable: RECAPTCHA_SECRET_KEY
-    secret: RECAPTCHA_SECRET_KEY
-    availability:
-      - RUNTIME
+  # Google reCAPTCHA v2 (contact form) — create and grant each secret (commands
+  # at the top) before uncommenting.
+  # - variable: NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+  #   secret: NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+  # - variable: RECAPTCHA_SECRET_KEY
+  #   secret: RECAPTCHA_SECRET_KEY
+  #   availability:
+  #     - RUNTIME
   - variable: NEXT_PUBLIC_PLATFORM_FEE_CENTS
     value: "1999"
-  # Fill in after creating the Nevada GA4 property and PostHog project
-  # (SETUP.md). Empty values disable GA / PostHog.
-  - variable: NEXT_PUBLIC_GA_MEASUREMENT_ID
-    value: ""
-  - variable: NEXT_PUBLIC_POSTHOG_KEY
-    value: ""
+  # GA4 and PostHog (SETUP.md §5) — create and grant each secret (commands at the
+  # top) before uncommenting. Leaving them out disables GA / PostHog.
+  # - variable: NEXT_PUBLIC_GA_MEASUREMENT_ID
+  #   secret: NEXT_PUBLIC_GA_MEASUREMENT_ID
+  # - variable: NEXT_PUBLIC_POSTHOG_KEY
+  #   secret: NEXT_PUBLIC_POSTHOG_KEY
   - variable: ADMIN_EMAILS
     value: "jonroven@gmail.com"
   - variable: NEXT_PUBLIC_ADMIN_EMAILS

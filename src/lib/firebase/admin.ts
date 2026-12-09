@@ -1,4 +1,10 @@
-import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
+import {
+  applicationDefault,
+  cert,
+  getApps,
+  initializeApp,
+  type App,
+} from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getStorage, type Storage } from "firebase-admin/storage";
@@ -8,23 +14,37 @@ function createAdminApp(): App {
     return getApps()[0];
   }
 
-  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const projectId =
+    process.env.FIREBASE_PROJECT_ID ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+    process.env.GOOGLE_CLOUD_PROJECT;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error("Firebase Admin credentials are not configured.");
-  }
-
   const storageBucket =
     process.env.FIREBASE_STORAGE_BUCKET ||
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-    `${projectId}.appspot.com`;
+    (projectId ? `${projectId}.appspot.com` : undefined);
 
-  return initializeApp({
-    credential: cert({ projectId, clientEmail, privateKey }),
-    storageBucket,
-  });
+  if (projectId && clientEmail && privateKey) {
+    return initializeApp({
+      credential: cert({ projectId, clientEmail, privateKey }),
+      storageBucket,
+    });
+  }
+
+  // App Hosting / Cloud Run: authenticate as the runtime service account (ADC).
+  const onGoogleRuntime = Boolean(
+    process.env.K_SERVICE || process.env.FIREBASE_CONFIG || process.env.GOOGLE_CLOUD_PROJECT
+  );
+  if (onGoogleRuntime) {
+    return initializeApp({
+      credential: applicationDefault(),
+      ...(projectId ? { projectId } : {}),
+      ...(storageBucket ? { storageBucket } : {}),
+    });
+  }
+
+  throw new Error("Firebase Admin credentials are not configured.");
 }
 
 let adminApp: App | undefined;
