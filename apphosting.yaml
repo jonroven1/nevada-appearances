@@ -24,15 +24,16 @@ env:
   # FIREBASE_PRIVATE_KEY secrets are referenced here.
   - variable: FIREBASE_PROJECT_ID
     secret: FIREBASE_PROJECT_ID
-  # Stripe — create and grant each secret (commands at the top) before uncommenting.
-  # - variable: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  #   secret: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  # - variable: STRIPE_SECRET_KEY
-  #   secret: STRIPE_SECRET_KEY
-  # - variable: STRIPE_WEBHOOK_SECRET
-  #   secret: STRIPE_WEBHOOK_SECRET
-  # - variable: STRIPE_CONNECT_WEBHOOK_SECRET
-  #   secret: STRIPE_CONNECT_WEBHOOK_SECRET
+  # Stripe — Nevada TEST keys (acct_1UkUu0AwuNag7Bk3) for now. Swap the secret
+  # values for live keys when the Nevada account goes live.
+  - variable: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+    secret: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  - variable: STRIPE_SECRET_KEY
+    secret: STRIPE_SECRET_KEY
+  - variable: STRIPE_WEBHOOK_SECRET
+    secret: STRIPE_WEBHOOK_SECRET
+  - variable: STRIPE_CONNECT_WEBHOOK_SECRET
+    secret: STRIPE_CONNECT_WEBHOOK_SECRET
   - variable: NEXT_PUBLIC_APP_URL
     secret: NEXT_PUBLIC_APP_URL
   - variable: CRON_SECRET
