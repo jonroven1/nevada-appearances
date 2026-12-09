@@ -77,12 +77,11 @@ env:
   #     - RUNTIME
   - variable: NEXT_PUBLIC_PLATFORM_FEE_CENTS
     value: "1999"
-  # GA4 and PostHog (SETUP.md §5) — create and grant each secret (commands at the
-  # top) before uncommenting. Leaving them out disables GA / PostHog.
-  # - variable: NEXT_PUBLIC_GA_MEASUREMENT_ID
-  #   secret: NEXT_PUBLIC_GA_MEASUREMENT_ID
-  # - variable: NEXT_PUBLIC_POSTHOG_KEY
-  #   secret: NEXT_PUBLIC_POSTHOG_KEY
+  # Public IDs: Nevada GA4 property 568459770 and PostHog project 802601 (US host).
+  - variable: NEXT_PUBLIC_GA_MEASUREMENT_ID
+    value: "G-E38DF4H5B6"
+  - variable: NEXT_PUBLIC_POSTHOG_KEY
+    value: "phc_xvoKRzbLZgorJffUNjP7pBdwy3DGXDERuAgguJPysfWG"
   - variable: ADMIN_EMAILS
     value: "jonroven@gmail.com"
   - variable: NEXT_PUBLIC_ADMIN_EMAILS
